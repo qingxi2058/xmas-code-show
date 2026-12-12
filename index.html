@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Merry Christmas · 代码圣诞树</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <!-- 第 1 幕：代码开场 -->
+  <div id="intro">
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>merry-christmas.js — zsh</span></div>
+      <div class="term-body">
+        <pre id="code"></pre>
+        <pre id="ascii"></pre>
+      </div>
+    </div>
+    <div id="intro-hint" class="ui">按 <b>任意键</b> 开始敲代码</div>
+  </div>
+
+  <!-- 拍摄控制台（H 隐藏） -->
+  <div id="hud" class="ui">
+    <div class="hud-title">🎄 拍摄控制台 <span>H 隐藏全部界面</span></div>
+    <div class="row"><kbd>✊</kbd><kbd>A</kbd> 聚合成树 <kbd>🖐</kbd><kbd>D</kbd> 散开星河</div>
+    <div class="row"><kbd>✌️</kbd><kbd>S</kbd> 圣诞老人 <kbd>👍</kbd><kbd>F</kbd> 烟花 + 祝福</div>
+    <div class="row"><kbd>☝️</kbd><kbd>B</kbd> 单发烟花 <kbd>🤟</kbd><kbd>X</kbd> Merry Christmas</div>
+    <div class="row"><kbd>← →</kbd> 旋转 <kbd>↑ ↓</kbd> 视角高低 · 鼠标拖拽 / 手掌移动</div>
+    <div class="row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 黑金 / 红绿 / 冰雪 <kbd>M</kbd> 音乐</div>
+    <div class="row"><kbd>P</kbd> 自动演示 <kbd>G</kbd> 手势开关 <kbd>C</kbd> 摄像头小窗 · 双击全屏</div>
+  </div>
+  <div id="status" class="ui"><span id="gstate">✋ 手势加载中…</span><span id="minfo"></span></div>
+  <video id="cam" playsinline muted></video>
+  <div id="toast"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
