@@ -48,6 +48,9 @@
 - `js/audio.js` — 八音盒 Jingle Bells 与音效（纯代码合成）
 - `js/intro.js` — 代码开场
 
+## 更新时记得改版本号
+每次改了 `style.css` 或 `js/` 里的文件再推送，把 `index.html` 和 `js/main.js` 里所有 `?v=20261212b` 一起换成新值（如 `20261213a`），否则老访客 10 分钟内可能拿到旧文件。
+
 ## Credits
 - [Three.js](https://threejs.org/) (MIT)
 - [MediaPipe Tasks Vision](https://developers.google.com/mediapipe) (Apache-2.0)
