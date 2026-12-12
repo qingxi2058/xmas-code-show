@@ -1,19 +1,19 @@
 // 第 1 幕：终端敲代码 + 闪烁 ASCII 圣诞树
 const CODE = `<pr>$</pr> vim merry-christmas.js
 
-// 🎄 2026 · 用代码给你种一棵圣诞树
-import { Tree, Snow, Santa } from 'christmas';
+// 🎄 2026 · Build a 3D interactive Christmas tree
+import { Tree, Ornaments, Santa } from 'christmas';
 
 const tree = new Tree({
-  particles: 20000,
-  lights: 'gold',
-  star: true,
+  particles: 18000,
+  pbrOrnaments: true,
+  theme: 'gold',
 });
 
-Snow.fall({ flakes: 2500 });
-Santa.ready('🦌🦌🦌');
+Ornaments.hang(['baubles', 'crystals', 'polaroids']);
+Santa.ready('3D-Sleigh');
 
-await tree.grow(); // 按下 ⏎ 回车`;
+await tree.grow(); // Press ⏎ Enter`;
 
 const ASCII = [
   '        ★',
@@ -30,7 +30,6 @@ const LIGHTS = ['#ff5a5a', '#ffd25a', '#5ad1ff', '#7dff8a', '#ff8af0', '#ffffff'
 
 function tokenize(src) {
   const segs = [];
-  // 先处理提示符标记
   src = src.replace('<pr>$</pr>', '\u0001');
   const re = /(\u0001)|(\/\/[^\n]*)|('[^']*')|(\b\d+\b)|(\b(?:import|from|const|new|await|true|false)\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)(?=\s*:)/g;
   let last = 0, m;
@@ -56,17 +55,27 @@ export class Intro {
     this.code = document.getElementById('code');
     this.ascii = document.getElementById('ascii');
     this.hint = document.getElementById('intro-hint');
-    this.stage = 0; // 0 等待  1 打字中  2 完成
+    this.stage = 0; // 0 等待  1 打字中  2 完成  3 已隐藏
     this.segs = tokenize(CODE);
     this.cursor = document.createElement('span');
     this.cursor.className = 'cursor';
     this.code.appendChild(this.cursor);
+    this.onDoneText = '';
+    this.onTypingText = '';
+  }
+
+  setHints(waitHtml, typingHtml, doneHtml) {
+    this.onTypingText = typingHtml;
+    this.onDoneText = doneHtml;
+    if (this.stage === 0) this.hint.innerHTML = waitHtml;
+    else if (this.stage === 1) this.hint.innerHTML = typingHtml;
+    else if (this.stage === 2) this.hint.innerHTML = doneHtml;
   }
 
   begin() {
     if (this.stage !== 0) return;
     this.stage = 1;
-    this.hint.innerHTML = '敲代码中… 再按任意键可跳过';
+    if (this.onTypingText) this.hint.innerHTML = this.onTypingText;
     this.si = 0; this.ci = 0; this.span = null;
     this._type();
   }
@@ -85,14 +94,13 @@ export class Intro {
     this.span.textContent += ch;
     if (this.ci >= chars.length) { this.si++; this.ci = 0; this.span = null; }
     if (ch.trim()) this.audio.tick();
-    const delay = ch === '\n' ? 140 : 26 + Math.random() * 55;
+    const delay = ch === '\n' ? 110 : 18 + Math.random() * 35;
     this.timer = setTimeout(() => this._type(), delay);
   }
 
   skip() {
     if (this.stage !== 1) return;
     clearTimeout(this.timer);
-    // 一次性补全
     for (; this.si < this.segs.length; this.si++) {
       const seg = this.segs[this.si];
       const text = Array.from(seg[1]).slice(this.ci).join('');
@@ -109,7 +117,6 @@ export class Intro {
 
   _done() {
     this.stage = 2;
-    // ASCII 树
     const html = ASCII.map((line) => Array.from(line).map((c) => {
       if (c === '★') return '<span class="a-star">★</span>';
       if (c === '*' || c === 'o') return `<span class="a-light">${c}</span>`;
@@ -123,12 +130,18 @@ export class Intro {
     const blink = () => lights.forEach((l) => { if (Math.random() < 0.5) l.style.color = LIGHTS[(Math.random() * LIGHTS.length) | 0]; });
     blink();
     this.blinkTimer = setInterval(blink, 350);
-    this.hint.innerHTML = '按 <b>Enter</b> 或 <b>✊ 握拳</b> 种下圣诞树';
+    if (this.onDoneText) this.hint.innerHTML = this.onDoneText;
   }
 
-  hide() {
+  hide(immediate = false) {
+    this.stage = 3;
+    clearTimeout(this.timer);
     clearInterval(this.blinkTimer);
+    if (immediate) {
+      this.el.style.display = 'none';
+      return;
+    }
     this.el.classList.add('gone');
-    setTimeout(() => { this.el.style.display = 'none'; }, 1300);
+    setTimeout(() => { this.el.style.display = 'none'; }, 1100);
   }
 }

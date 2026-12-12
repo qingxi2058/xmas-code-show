@@ -19,8 +19,8 @@ const SOFT_FRAG = /* glsl */`
 
 // ---------------- 远景星空 ----------------
 export class Stars {
-  constructor(scene, pr) {
-    const N = 1800, pos = new Float32Array(N * 3), rnd = new Float32Array(N);
+  constructor(scene, pr, isMobile = false) {
+    const N = isMobile ? 1000 : 1800, pos = new Float32Array(N * 3), rnd = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       const v = new THREE.Vector3(gauss(), Math.abs(gauss()) * 0.8 + 0.05, gauss()).normalize().multiplyScalar(rand(90, 150));
       if (v.z > 40) v.z *= -1;
@@ -39,7 +39,7 @@ export class Stars {
           gl_Position = projectionMatrix * mv;
           float tw = 0.5 + 0.5*sin(uTime*(0.8+aRand*2.0) + aRand*80.0);
           gl_PointSize = uPR * (1.0 + aRand*1.8);
-          vColor = vec3(0.75, 0.8, 1.0) * 0.55; vAlpha = 0.3 + 0.7*tw;
+          vColor = vec3(0.75, 0.8, 1.0) * 0.6; vAlpha = 0.3 + 0.7*tw;
         }`,
       fragmentShader: SOFT_FRAG,
     });
@@ -52,8 +52,8 @@ export class Stars {
 
 // ---------------- 飘雪 ----------------
 export class Snow {
-  constructor(scene, pr) {
-    const N = 2200, pos = new Float32Array(N * 3), spd = new Float32Array(N), rnd = new Float32Array(N);
+  constructor(scene, pr, isMobile = false) {
+    const N = isMobile ? 1200 : 2200, pos = new Float32Array(N * 3), spd = new Float32Array(N), rnd = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       pos.set([rand(-35, 35), rand(-14, 22), rand(-25, 18)], i * 3);
       spd[i] = rand(0.6, 1.6); rnd[i] = Math.random();
@@ -76,7 +76,7 @@ export class Snow {
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mv;
           gl_PointSize = uPR * (1.0 + aRand*1.6) * (60.0 / max(-mv.z, 0.1));
-          vColor = vec3(0.85, 0.9, 1.0) * 0.6; vAlpha = uAmount * (0.4 + 0.6*aRand);
+          vColor = vec3(0.85, 0.9, 1.0) * 0.65; vAlpha = uAmount * (0.4 + 0.6*aRand);
         }`,
       fragmentShader: SOFT_FRAG,
     });
@@ -89,7 +89,7 @@ export class Snow {
 
 // ---------------- 通用火花粒子池（烟花 / 雪橇拖尾） ----------------
 export class Sparks {
-  constructor(scene, pr, max = 12000) {
+  constructor(scene, pr, max = 10000) {
     this.max = max; this.idx = 0;
     this.pos = new Float32Array(max * 3); this.vel = new Float32Array(max * 3);
     this.col = new Float32Array(max * 3); this.size = new Float32Array(max);
@@ -150,7 +150,6 @@ export class Fireworks {
   constructor(sparks) { this.sparks = sparks; this.rockets = []; this.palette = [new THREE.Color(0xffd27a)]; this.c = new THREE.Color(); }
   setPalette(hexes) { this.palette = hexes.map((h) => new THREE.Color(h)); }
   launch(onBurst, sides = false) {
-    // sides=true 时避开画面中央，免得盖住祝福文字
     const x = sides ? (Math.random() < 0.5 ? -1 : 1) * rand(12, 22) : rand(-15, 15);
     const z = sides ? rand(-16, -8) : rand(-10, -2);
     const ty = sides ? rand(6, 12) : rand(4, 10);
@@ -189,60 +188,189 @@ export class Fireworks {
   }
 }
 
-// ---------------- 圣诞老人驾雪橇（金色剪影 + 星尘拖尾） ----------------
+// ---------------- 3D 立体圣诞老人与驯鹿雪橇 ----------------
 export class Santa {
   constructor(scene, sparks) {
-    this.sparks = sparks; this.active = false; this.t = 0;
-    const W = 1024, H = 300;
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d');
-    g.textBaseline = 'middle';
-    const emo = (s) => `${s}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-    g.font = emo(150);
-    g.fillText('🦌', 0, 165); g.fillText('🦌', 175, 165); g.fillText('🦌', 350, 165);
-    g.font = emo(220); g.fillText('🛷', 560, 190);
-    g.font = emo(130); g.fillText('🎅', 640, 105);
-    // 转成带明暗层次的单色剪影，交给材质着色 + 辉光
-    const img = g.getImageData(0, 0, W, H), d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      if (!d[i + 3]) continue;
-      const lum = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
-      const v = 255 * (0.35 + 0.4 * lum);
-      d[i] = d[i + 1] = d[i + 2] = v;
-    }
-    g.putImageData(img, 0, 0);
-    // 缰绳
-    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(600, 175); g.bezierCurveTo(500, 200, 300, 120, 90, 130); g.stroke();
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    this.mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffd98a });
-    this.mat.opacity = 0.85;
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(12, 12 * H / W), this.mat);
-    this.mesh.visible = false;
-    scene.add(this.mesh);
-    this.cA = new THREE.Color(); this.cB = new THREE.Color(1, 1, 1); this.cTmp = new THREE.Color();
+    this.sparks = sparks;
+    this.active = false;
+    this.t = 0;
+
+    this.root = new THREE.Group();
+    this.root.visible = false;
+    scene.add(this.root);
+
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd27a, emissive: 0x664400, emissiveIntensity: 0.35, metalness: 0.92, roughness: 0.16,
+    });
+    const crimsonMat = new THREE.MeshStandardMaterial({
+      color: 0xc0293b, emissive: 0x33050a, emissiveIntensity: 0.25, metalness: 0.5, roughness: 0.3,
+    });
+    const whiteTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, emissive: 0x444455, emissiveIntensity: 0.2, roughness: 0.5,
+    });
+    const deerMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a359, emissive: 0x3b2608, emissiveIntensity: 0.2, metalness: 0.85, roughness: 0.22,
+    });
+    const noseMat = new THREE.MeshStandardMaterial({
+      color: 0xff2a2a, emissive: 0xff2222, emissiveIntensity: 2.2, roughness: 0.2,
+    });
+    this.goldMat = goldMat;
+
+    // 1. 雪橇主体（朝向 -X 方向飞行）
+    const sleigh = new THREE.Group();
+    sleigh.position.set(1.8, 0, 0);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.72, 1.15), crimsonMat);
+    body.position.y = 0.42;
+    sleigh.add(body);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.95, 1.15), crimsonMat);
+    back.position.set(0.9, 0.72, 0);
+    back.rotation.z = -0.2;
+    sleigh.add(back);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.12, 1.22), goldMat);
+    trim.position.y = 0.78;
+    sleigh.add(trim);
+    // 礼物袋 + 圣诞老人剪影
+    const sack = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 1), crimsonMat);
+    sack.position.set(0.45, 1.0, 0);
+    sleigh.add(sack);
+    const torso = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.75, 12), crimsonMat);
+    torso.position.set(-0.25, 1.05, 0);
+    sleigh.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), whiteTrimMat);
+    head.position.set(-0.25, 1.5, 0);
+    sleigh.add(head);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.36, 12), crimsonMat);
+    hat.position.set(-0.2, 1.72, 0);
+    hat.rotation.z = -0.25;
+    sleigh.add(hat);
+
+    // 双雪橇滑板
+    const runnerCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.45, 0.28, 0),
+      new THREE.Vector3(-1.15, 0.0, 0),
+      new THREE.Vector3(1.15, 0.0, 0),
+      new THREE.Vector3(1.35, 0.18, 0),
+    ]);
+    const runnerGeo = new THREE.TubeGeometry(runnerCurve, 20, 0.055, 8, false);
+    [-0.5, 0.5].forEach((zOff) => {
+      const r = new THREE.Mesh(runnerGeo, goldMat);
+      r.position.z = zOff;
+      sleigh.add(r);
+    });
+    this.root.add(sleigh);
+
+    // 2. 两只 3D 金属质感驯鹿
+    this.deers = [];
+    const buildDeer = (isLead) => {
+      const d = new THREE.Group();
+      const torsoM = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.38), deerMat);
+      torsoM.position.y = 0.55;
+      d.add(torsoM);
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.52, 0.22), deerMat);
+      neck.position.set(-0.42, 0.85, 0);
+      neck.rotation.z = 0.38;
+      d.add(neck);
+      const headM = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.22), deerMat);
+      headM.position.set(-0.62, 1.08, 0);
+      d.add(headM);
+      if (isLead) {
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), noseMat);
+        nose.position.set(-0.82, 1.08, 0);
+        d.add(nose);
+      }
+      // 鹿角
+      [-0.08, 0.08].forEach((zOff) => {
+        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.42, 6), goldMat);
+        ant.position.set(-0.55, 1.32, zOff);
+        ant.rotation.z = -0.25;
+        ant.rotation.x = zOff * 2.2;
+        d.add(ant);
+      });
+      // 4条腿（用于奔跑摆动）
+      const legs = [];
+      const legGeo = new THREE.BoxGeometry(0.1, 0.46, 0.1);
+      [[-0.32, 0.12], [-0.32, -0.12], [0.32, 0.12], [0.32, -0.12]].forEach(([lx, lz], idx) => {
+        const piv = new THREE.Group();
+        piv.position.set(lx, 0.42, lz);
+        const leg = new THREE.Mesh(legGeo, deerMat);
+        leg.position.y = -0.2;
+        piv.add(leg);
+        d.add(piv);
+        legs.push({ piv, phase: idx < 2 ? 0 : Math.PI });
+      });
+      d.userData.legs = legs;
+      return d;
+    };
+
+    const deer1 = buildDeer(true);
+    deer1.position.set(-2.3, 0.1, 0);
+    const deer2 = buildDeer(false);
+    deer2.position.set(-0.6, 0.05, 0.38);
+    const deer3 = buildDeer(false);
+    deer3.position.set(-0.6, 0.05, -0.38);
+    this.deers.push(deer1, deer2, deer3);
+    this.root.add(deer1, deer2, deer3);
+
+    // 3. 发光金色缰绳
+    const reinMat = new THREE.LineBasicMaterial({ color: 0xffe484, transparent: true, opacity: 0.75 });
+    [
+      [new THREE.Vector3(1.1, 0.9, 0.2), new THREE.Vector3(-0.6, 0.75, 0.38), new THREE.Vector3(-2.3, 0.85, 0.1)],
+      [new THREE.Vector3(1.1, 0.9, -0.2), new THREE.Vector3(-0.6, 0.75, -0.38), new THREE.Vector3(-2.3, 0.85, -0.1)],
+    ].forEach((pts) => {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(16));
+      this.root.add(new THREE.Line(geo, reinMat));
+    });
+
+    this.root.scale.setScalar(0.9);
+    this.cA = new THREE.Color();
+    this.cB = new THREE.Color(1, 1, 1);
+    this.cTmp = new THREE.Color();
   }
+
   start(hex) {
     if (this.active) return false;
-    this.mat.color.setHex(hex); this.cA.setHex(hex);
-    this.active = true; this.t = 0; this.mesh.visible = true;
+    this.goldMat.emissive.setHex(hex).multiplyScalar(0.35);
+    this.cA.setHex(hex);
+    this.active = true;
+    this.t = 0;
+    this.root.visible = true;
     return true;
   }
+
   update(dt) {
     if (!this.active) return;
-    this.t += dt / 7;
+    this.t += dt / 7.5;
     const t = this.t;
-    if (t >= 1) { this.active = false; this.mesh.visible = false; return; }
-    const x = 34 - 68 * t;
-    const y = 3.2 + Math.sin(t * Math.PI) * 4.5 + Math.sin(t * 20) * 0.25;
-    const z = 3;
-    this.mesh.position.set(x, y, z);
-    this.mesh.rotation.z = Math.sin(t * 20) * 0.04 + (0.5 - t) * 0.25;
-    for (let k = 0; k < 12; k++) {
-      this.cTmp.copy(this.cA).lerp(this.cB, Math.random() * 0.6);
-      this.sparks.emit(x + 3.6 + gauss() * 0.3, y - 0.7 + gauss() * 0.25, z + gauss() * 0.3,
-        rand(0.3, 1.6), rand(-1.2, 0.2), rand(-0.5, 0.5), rand(1.0, 2.4), this.cTmp, rand(1.0, 2.4), 0.96, -0.6);
+    if (t >= 1) {
+      this.active = false;
+      this.root.visible = false;
+      return;
+    }
+    const x = 32 - 64 * t;
+    const y = 3.8 + Math.sin(t * Math.PI) * 4.2 + Math.sin(t * 20) * 0.2;
+    const z = 5.5 - Math.sin(t * Math.PI) * 3.5;
+    this.root.position.set(x, y, z);
+    this.root.rotation.z = (0.5 - t) * 0.25 + Math.sin(t * 16) * 0.04;
+    this.root.rotation.y = Math.cos(t * Math.PI) * 0.28;
+
+    // 驯鹿奔跑动画
+    const gallop = t * 48;
+    this.deers.forEach((d, idx) => {
+      d.position.y = Math.sin(gallop + idx) * 0.12;
+      d.userData.legs.forEach((l) => {
+        l.piv.rotation.z = Math.sin(gallop + l.phase + idx) * 0.6;
+      });
+    });
+
+    // 金色星尘拖尾
+    for (let k = 0; k < 10; k++) {
+      this.cTmp.copy(this.cA).lerp(this.cB, Math.random() * 0.65);
+      this.sparks.emit(
+        x + 2.5 + gauss() * 0.35, y + 0.15 + gauss() * 0.25, z + gauss() * 0.4,
+        rand(0.5, 2.2), rand(-1.0, 0.3), rand(-0.6, 0.6),
+        rand(0.9, 2.1), this.cTmp, rand(1.0, 2.2), 0.96, -0.5,
+      );
     }
   }
 }

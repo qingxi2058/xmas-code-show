@@ -1,9 +1,61 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Merry Christmas · 代码圣诞树</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Interactive 3D Christmas Tree · Free Shareable Gift Card</title>
+  <meta name="description" content="Explore a 3D particle and metallic ornament Christmas tree with touch or desktop hand gestures. Create a free personalized greeting link with zero sign-up." />
+  <link rel="canonical" href="https://qingxi2058.github.io/xmas-code-show/" />
+  <meta property="og:title" content="Interactive 3D Christmas Tree · Free Shareable Gift Card" />
+  <meta property="og:description" content="Send a free 3D particle Christmas tree card with your custom greeting—zero sign-up, works on mobile and desktop." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://qingxi2058.github.io/xmas-code-show/" />
+  <meta property="og:image" content="https://qingxi2058.github.io/xmas-code-show/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://qingxi2058.github.io/xmas-code-show/og-image.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Interactive 3D Christmas Tree",
+    "url": "https://qingxi2058.github.io/xmas-code-show/",
+    "description": "Free interactive 3D particle Christmas tree with customizable greeting links, local Polaroid photo frames, and optional desktop hand gestures.",
+    "image": "https://qingxi2058.github.io/xmas-code-show/og-image.png",
+    "applicationCategory": "EntertainmentApplication",
+    "operatingSystem": "Web",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is it free?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is 100% free to view, customize, and share in your browser." }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need to sign up?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No account or login is required. Your custom greeting is stored directly in the shareable URL." }
+      },
+      {
+        "@type": "Question",
+        "name": "Do photos get uploaded?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No. Any Polaroid photos or audio files you add stay strictly in your browser and are never uploaded or included in shared links." }
+      },
+      {
+        "@type": "Question",
+        "name": "Does it work on phone?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. It works on mobile and desktop browsers with touch orbit, tap effects, and optional hand gestures on desktop." }
+      }
+    ]
+  }
+  </script>
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
   {
@@ -16,33 +68,177 @@
 </head>
 <body>
   <div id="stage"></div>
+  <div id="hand-cursor" aria-hidden="true"></div>
 
-  <!-- 第 1 幕：代码开场 -->
+  <!-- 弱网加载提示与失败兜底 -->
+  <div id="loader" class="loader-overlay">
+    <div class="loader-box">
+      <div class="loader-spinner" aria-hidden="true"></div>
+      <p id="loader-msg">Loading the 3D tree…</p>
+      <button id="loader-retry" class="primary-pill" type="button" hidden onclick="location.reload()">Reload</button>
+    </div>
+  </div>
+
+  <!-- 第 1 幕：代码开场（普通访问） -->
   <div id="intro">
     <div class="term">
-      <div class="term-bar"><i></i><i></i><i></i><span>merry-christmas.js — zsh</span></div>
+      <div class="term-bar">
+        <i></i><i></i><i></i>
+        <span>merry-christmas.js — zsh</span>
+        <button id="btn-skip-intro" class="term-skip" type="button">Skip Intro</button>
+      </div>
       <div class="term-body">
         <pre id="code"></pre>
         <pre id="ascii"></pre>
       </div>
     </div>
-    <div id="intro-hint" class="ui">按 <b>任意键</b> 开始敲代码</div>
+    <div id="intro-hint" class="ui">Click anywhere or press <b>any key</b> to run code</div>
+    <div class="intro-actions">
+      <button id="btn-enter-tree" class="primary-pill" type="button">✨ Grow the Tree</button>
+      <button id="btn-intro-card" class="secondary-btn" type="button">🎁 Make a card for someone</button>
+    </div>
+
+    <section id="seo-info" aria-label="About and FAQ">
+      <h1>Interactive 3D Christmas Tree &amp; Free Holiday Gift Card</h1>
+      <p>Send a glowing 3D particle &amp; metallic ornament Christmas tree to anyone with a custom greeting link—free, instant, and zero sign-up. Tap or use desktop hand gestures to scatter stardust, launch fireworks, and zoom Polaroids.</p>
+      <div class="seo-faq">
+        <details><summary>Is it free?</summary><p>Yes, 100% free to view, customize, and share in your browser.</p></details>
+        <details><summary>Do I need to sign up?</summary><p>No account needed. Your greeting is saved directly in the link.</p></details>
+        <details><summary>Do photos get uploaded?</summary><p>No. Polaroid photos stay on your device and are not sent in shared links.</p></details>
+        <details><summary>Does it work on phone?</summary><p>Yes. Drag to orbit, tap the tree for effects, and share via your phone.</p></details>
+      </div>
+    </section>
   </div>
 
-  <!-- 拍摄控制台（H 隐藏） -->
-  <div id="hud" class="ui">
-    <div class="hud-title">🎄 拍摄控制台 <span>H 隐藏全部界面</span></div>
-    <div class="row"><kbd>✊</kbd><kbd>A</kbd> 聚合成树 <kbd>🖐</kbd><kbd>D</kbd> 散开星河</div>
-    <div class="row"><kbd>✌️</kbd><kbd>S</kbd> 圣诞老人 <kbd>👍</kbd><kbd>F</kbd> 烟花 + 祝福</div>
-    <div class="row"><kbd>☝️</kbd><kbd>B</kbd> 单发烟花 <kbd>🤟</kbd><kbd>X</kbd> Merry Christmas</div>
-    <div class="row"><kbd>← →</kbd> 旋转 <kbd>↑ ↓</kbd> 视角高低 · 鼠标拖拽 / 手掌移动</div>
-    <div class="row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 黑金 / 红绿 / 冰雪 <kbd>M</kbd> 音乐</div>
-    <div class="row"><kbd>P</kbd> 自动演示 <kbd>G</kbd> 手势开关 <kbd>C</kbd> 摄像头小窗 · 双击全屏</div>
+  <!-- 分享贺卡直达欢迎卡（带 ?to= / ?msg= 参数时出现） -->
+  <div id="card-welcome" class="welcome-overlay" hidden>
+    <div class="welcome-card">
+      <div class="welcome-icon">🎄</div>
+      <h2 id="card-welcome-title">Merry Christmas</h2>
+      <p id="card-welcome-sub"></p>
+      <button id="btn-card-open" class="primary-pill" type="button">✨ Open Your 3D Christmas Tree</button>
+    </div>
   </div>
-  <div id="status" class="ui"><span id="gstate">✋ 手势加载中…</span><span id="minfo"></span></div>
+
+  <!-- 顶部状态条 + 定制贺卡署名 -->
+  <div id="status" class="ui">
+    <span id="card-pill" hidden></span>
+    <span id="gstate" hidden></span>
+    <span id="minfo"></span>
+  </div>
   <video id="cam" playsinline muted></video>
   <div id="toast"></div>
 
-  <script type="module" src="js/main.js"></script>
+  <!-- 贺卡高潮结束后的收件人回流主按钮 -->
+  <button id="make-own-btn" class="primary-pill ui make-own-cta" type="button" hidden>🎄 Make your own card →</button>
+
+  <!-- 底部悬浮胶囊控制栏（H 键隐藏全部 UI） -->
+  <nav id="dock" class="ui" aria-label="Controls">
+    <div class="dock-themes desktop-only" title="Theme (1/2/3)">
+      <button class="theme-dot gold active" data-theme-idx="0" type="button" aria-label="Obsidian Gold"></button>
+      <button class="theme-dot classic" data-theme-idx="1" type="button" aria-label="Classic Holiday"></button>
+      <button class="theme-dot ice" data-theme-idx="2" type="button" aria-label="Arctic Aurora"></button>
+    </div>
+    <span class="dock-sep desktop-only"></span>
+    <button id="btn-photos" class="dock-btn" type="button">📷 <span id="lbl-photos">Photos</span></button>
+    <button id="btn-music" class="dock-btn" type="button">🎵 <span id="lbl-music">Music</span></button>
+    <button id="btn-mp3" class="dock-btn desktop-only" type="button">💿 <span id="lbl-mp3">Audio (.mp3)</span></button>
+    <button id="btn-gesture" class="dock-btn desktop-only" type="button">✋ <span id="lbl-gesture">Gestures</span></button>
+    <button id="btn-share" class="dock-btn highlight" type="button">🎁 <span id="lbl-share">Share</span></button>
+    <button id="btn-more" class="dock-btn mobile-only" type="button">⋯ <span id="lbl-more">More</span></button>
+    <button id="btn-help" class="dock-btn desktop-only" type="button">? <span id="lbl-help">Controls</span></button>
+    <button id="btn-hide" class="dock-btn desktop-only" type="button">👁 <span id="lbl-hide">Hide UI (H)</span></button>
+    <button id="btn-lang" class="dock-btn lang-btn desktop-only" type="button">中文</button>
+  </nav>
+
+  <!-- 隐藏文件选择器 -->
+  <input id="photo-input" type="file" accept="image/*" multiple hidden />
+  <input id="mp3-input" type="file" accept="audio/*,.mp3,.wav,.m4a" hidden />
+
+  <!-- 拖拽上传提示 -->
+  <div id="drop-overlay" hidden><div id="drop-text">Drop photos or .mp3 audio anywhere</div></div>
+
+  <!-- 手机端 更多弹层 -->
+  <div id="more-sheet" class="modal-backdrop ui" hidden>
+    <div class="modal-card sheet-card">
+      <div class="modal-head">
+        <h2 id="more-title">More Controls &amp; Effects</h2>
+        <button id="btn-more-close" class="close-btn" type="button">×</button>
+      </div>
+      <div class="theme-row sheet-row">
+        <span id="lbl-more-theme">Theme</span>
+        <div class="dock-themes">
+          <button class="theme-dot gold active" data-theme-idx="0" type="button" aria-label="Obsidian Gold"></button>
+          <button class="theme-dot classic" data-theme-idx="1" type="button" aria-label="Classic Holiday"></button>
+          <button class="theme-dot ice" data-theme-idx="2" type="button" aria-label="Arctic Aurora"></button>
+        </div>
+      </div>
+      <div class="sheet-grid">
+        <button id="btn-act-scatter" class="dock-btn" type="button">🖐 Scatter</button>
+        <button id="btn-act-santa" class="dock-btn" type="button">🦌 Sleigh</button>
+        <button id="btn-act-finale" class="dock-btn" type="button">🎆 Finale</button>
+        <button id="btn-act-tree" class="dock-btn" type="button">🎄 Tree</button>
+        <button id="btn-more-mp3" class="dock-btn" type="button">💿 <span id="lbl-more-mp3">Audio (.mp3)</span></button>
+        <button id="btn-more-gesture" class="dock-btn" type="button">✋ <span id="lbl-more-gesture">Gestures</span></button>
+        <button id="btn-more-help" class="dock-btn" type="button">? <span id="lbl-more-help">Controls</span></button>
+        <button id="btn-more-hide" class="dock-btn" type="button">👁 <span id="lbl-more-hide">Hide UI (H)</span></button>
+        <button id="btn-more-lang" class="dock-btn lang-btn" type="button">中文</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快捷键说明弹窗 -->
+  <div id="help-modal" class="modal-backdrop ui" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="help-title">Gestures &amp; Shortcuts</h2>
+        <button id="btn-help-close" class="close-btn" type="button">Close</button>
+      </div>
+      <div id="help-list" class="help-list"></div>
+    </div>
+  </div>
+
+  <!-- 定制与分享弹窗 -->
+  <div id="share-modal" class="modal-backdrop ui" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="share-title">🎁 Customize &amp; Share 3D Card</h2>
+        <button id="btn-share-close" class="close-btn" type="button">×</button>
+      </div>
+      <p id="share-desc" class="modal-desc"></p>
+      <div class="form-grid">
+        <label><span id="lbl-to">Recipient (To)</span><input id="inp-to" type="text" maxlength="24" /></label>
+        <label><span id="lbl-from">Sender (From)</span><input id="inp-from" type="text" maxlength="24" /></label>
+        <label><span id="lbl-msg">3D Particle Greeting</span><input id="inp-msg" type="text" maxlength="32" /></label>
+        <div class="theme-row"><span id="lbl-theme">Theme</span>
+          <div class="dock-themes">
+            <button class="theme-dot gold active" data-theme-idx="0" type="button" aria-label="Obsidian Gold"></button>
+            <button class="theme-dot classic" data-theme-idx="1" type="button" aria-label="Classic Holiday"></button>
+            <button class="theme-dot ice" data-theme-idx="2" type="button" aria-label="Arctic Aurora"></button>
+          </div>
+        </div>
+      </div>
+      <p id="share-note" class="modal-note">Photos stay on your device and are not included in the shared link.</p>
+      <div class="modal-actions">
+        <button id="btn-preview-text" class="secondary-btn" type="button">Preview 3D Text</button>
+        <button id="btn-copy-link" class="primary-pill" type="button">Share / Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__xmasBootError = function (msg) {
+      var l = document.getElementById('loader');
+      var m = document.getElementById('loader-msg');
+      var r = document.getElementById('loader-retry');
+      if (l) l.hidden = false;
+      if (m) m.textContent = msg || 'Unable to load 3D scene. Check your connection and retry.';
+      if (r) r.hidden = false;
+    };
+    setTimeout(function () {
+      if (!window.__xmasLoaded) window.__xmasBootError('Network is slow or blocked. Could not load 3D modules.');
+    }, 10000);
+  </script>
+  <script type="module" src="js/main.js" onerror="window.__xmasBootError()"></script>
 </body>
 </html>

@@ -47,3 +47,7 @@
 - `js/gesture.js` — MediaPipe 手势识别
 - `js/audio.js` — 八音盒 Jingle Bells 与音效（纯代码合成）
 - `js/intro.js` — 代码开场
+
+## Credits
+- [Three.js](https://threejs.org/) (MIT)
+- [MediaPipe Tasks Vision](https://developers.google.com/mediapipe) (Apache-2.0)

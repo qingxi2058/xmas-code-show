@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://qingxi2058.github.io/xmas-code-show/sitemap.xml
