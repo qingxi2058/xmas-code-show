@@ -203,6 +203,12 @@ pre { margin: 0; font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; fon
   background: rgba(0,0,0,.35); color: #fff; font-size: 14px; outline: none;
 }
 .form-grid input:focus { border-color: #ffd27a; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset-chip {
+  border: 1px solid rgba(255,215,140,.25); border-radius: 999px; padding: 5px 12px; font-size: 12px;
+  background: rgba(255,255,255,.06); color: #f6e7c1; cursor: pointer; transition: background .15s, border-color .15s;
+}
+.preset-chip:hover, .preset-chip.active { background: rgba(255,215,140,.22); border-color: #ffd27a; color: #ffe7a8; }
 .theme-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 

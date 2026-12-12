@@ -4,13 +4,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildTree, THEMES, THEME_KEYS } from './tree.js?v=20261212b';
-import { Stars, Snow, Sparks, Fireworks, Santa } from './effects.js?v=20261212b';
-import { PhotoWall } from './photos.js?v=20261212b';
-import { AudioEngine } from './audio.js?v=20261212b';
-import { GestureController } from './gesture.js?v=20261212b';
-import { Intro } from './intro.js?v=20261212b';
-import { DICT, detectLang } from './i18n.js?v=20261212b';
+import { buildTree, THEMES, THEME_KEYS } from './tree.js?v=20261212c';
+import { Stars, Snow, Sparks, Fireworks, Santa } from './effects.js?v=20261212c';
+import { PhotoWall } from './photos.js?v=20261212c';
+import { AudioEngine } from './audio.js?v=20261212c';
+import { GestureController } from './gesture.js?v=20261212c';
+import { Intro } from './intro.js?v=20261212c';
+import { DICT, detectLang } from './i18n.js?v=20261212c';
 
 window.__xmasLoaded = true;
 const $loader = document.getElementById('loader');
@@ -222,6 +222,10 @@ function refreshI18n() {
   document.getElementById('lbl-theme').textContent = d.labelTheme;
   document.getElementById('btn-copy-link').textContent = d.copyLinkBtn;
   document.getElementById('btn-preview-text').textContent = d.previewTextBtn;
+  document.querySelectorAll('.preset-chip').forEach((el) => {
+    const p = d.presets[Number(el.dataset.preset)];
+    if (p) el.textContent = p.label;
+  });
 
   renderCardBadge();
   renderGestureStatus();
@@ -478,6 +482,18 @@ function openShareModal(blankForRecipient = false) {
 document.getElementById('btn-share').onclick = () => openShareModal(false);
 $makeOwnBtn.onclick = () => { $makeOwnBtn.hidden = true; openShareModal(true); };
 document.getElementById('btn-share-close').onclick = () => { $shareModal.hidden = true; };
+document.querySelectorAll('.preset-chip').forEach((el) => {
+  el.addEventListener('click', () => {
+    const p = t().presets[Number(el.dataset.preset)];
+    if (!p) return;
+    document.getElementById('inp-to').value = p.to;
+    // 只在祝福语还是空的或默认／预设文字时才替换，不覆盖用户自己写的
+    const $msg = document.getElementById('inp-msg');
+    const presetMsgs = new Set(['', 'Merry Christmas', ...Object.values(DICT).flatMap((d) => (d.presets || []).map((x) => x.msg))]);
+    if (presetMsgs.has($msg.value.trim())) $msg.value = p.msg;
+    document.querySelectorAll('.preset-chip').forEach((c) => c.classList.toggle('active', c === el));
+  });
+});
 
 document.querySelectorAll('.modal-backdrop').forEach((m) => {
   m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; });

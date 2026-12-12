@@ -56,7 +56,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="style.css?v=20261212b" />
+  <link rel="stylesheet" href="style.css?v=20261212c" />
   <script type="importmap">
   {
     "imports": {
@@ -207,6 +207,11 @@
       </div>
       <p id="share-desc" class="modal-desc"></p>
       <div class="form-grid">
+        <div class="preset-row" id="preset-row">
+          <button class="preset-chip" data-preset="0" type="button">Mom</button>
+          <button class="preset-chip" data-preset="1" type="button">Best friend</button>
+          <button class="preset-chip" data-preset="2" type="button">Team</button>
+        </div>
         <label><span id="lbl-to">Recipient (To)</span><input id="inp-to" type="text" maxlength="24" /></label>
         <label><span id="lbl-from">Sender (From)</span><input id="inp-from" type="text" maxlength="24" /></label>
         <label><span id="lbl-msg">3D Particle Greeting</span><input id="inp-msg" type="text" maxlength="32" /></label>
@@ -239,6 +244,6 @@
       if (!window.__xmasLoaded) window.__xmasBootError('Network is slow or blocked. Could not load 3D modules.');
     }, 10000);
   </script>
-  <script type="module" src="js/main.js?v=20261212b" onerror="window.__xmasBootError()"></script>
+  <script type="module" src="js/main.js?v=20261212c" onerror="window.__xmasBootError()"></script>
 </body>
 </html>

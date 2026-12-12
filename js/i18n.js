@@ -47,6 +47,11 @@ export const DICT = {
     shareNote: 'Photos stay on your device and are not included in the shared link.',
     labelTo: 'Recipient (To)',
     phTo: 'e.g. Alice',
+    presets: [
+      { label: 'Mom', to: 'Mom', msg: 'Merry Christmas' },
+      { label: 'Best friend', to: 'Bestie', msg: 'Merry Christmas' },
+      { label: 'Team', to: 'Team', msg: 'Happy Holidays' },
+    ],
     labelFrom: 'Sender (From)',
     phFrom: 'e.g. Qingxi',
     labelMsg: '3D Particle Greeting',
@@ -124,6 +129,11 @@ export const DICT = {
     shareNote: '照片只在你自己的设备上显示，不会随分享链接发出。',
     labelTo: '收件人（To）',
     phTo: '例如：Alice / 小王',
+    presets: [
+      { label: '妈妈', to: '妈妈', msg: '圣诞快乐' },
+      { label: '闺蜜', to: '闺蜜', msg: '圣诞快乐' },
+      { label: '团队', to: '大家', msg: '圣诞快乐' },
+    ],
     labelFrom: '寄件人（From）',
     phFrom: '例如：Qingxi',
     labelMsg: '粒子祝福语（支持中英文）',
