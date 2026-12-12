@@ -20,7 +20,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 500);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.1, 0.55, 0.0);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.0, 0.4, 0.0);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -218,7 +218,9 @@ function frame() {
   tree.uniforms.uTime.value = t;
   tree.uniforms.uScatter.value = S.scatter;
   tree.uniforms.uText.value = S.text;
-  bloom.strength = 1.05 + S.scatter * 0.25;
+  // 文字阶段压低辉光，字更锐利
+  bloom.strength = 0.95 + S.scatter * 0.25 - S.text * 0.3;
+  bloom.radius = 0.4 - S.text * 0.25;
 
   // 相机
   if (S.started) S.dist += (S.distT - S.dist) * Math.min(1, dt * 1.0);

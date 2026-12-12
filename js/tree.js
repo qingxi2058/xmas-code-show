@@ -58,11 +58,12 @@ function textPoints() {
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const font = (s) => `700 ${s}px "Snell Roundhand", "Apple Chancery", "Brush Script MT", Georgia, serif`;
-  g.font = font(250); g.fillText('Merry', W / 2, H * 0.28);
-  g.font = font(230); g.fillText('Christmas', W / 2, H * 0.7);
+  g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineJoin = 'round';
+  g.font = font(250); g.fillText('Merry', W / 2, H * 0.28); g.strokeText('Merry', W / 2, H * 0.28);
+  g.font = font(230); g.fillText('Christmas', W / 2, H * 0.7); g.strokeText('Christmas', W / 2, H * 0.7);
   const d = g.getImageData(0, 0, W, H).data;
   const pts = [];
-  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) {
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
     if (d[(y * W + x) * 4 + 3] > 128) pts.push([((x - W / 2) / W) * 30, (-(y - H / 2) / W) * 30 + 1.2]);
   }
   return pts;
@@ -153,6 +154,11 @@ export function buildTree(pixelRatio) {
   const pick = new Float32Array(N);
   const tPts = textPoints();
   const tilt = 0.5, ct = Math.cos(tilt), st = Math.sin(tilt);
+  // 打乱粒子顺序，把文字点均匀分配给所有粒子（笔画覆盖均匀、不清一块糊一块）
+  const perm = Array.from({ length: N }, (_, i) => i);
+  for (let i = N - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [perm[i], perm[j]] = [perm[j], perm[i]]; }
+  const slot = new Int32Array(N);
+  perm.forEach((p, j) => { slot[p] = j; });
 
   for (let i = 0; i < N; i++) {
     rnd[i] = Math.random();
@@ -173,8 +179,8 @@ export function buildTree(pixelRatio) {
     scatter.set([x, y, z], i * 3);
     // 文字
     if (tPts.length) {
-      const p = tPts[(Math.random() * tPts.length) | 0];
-      text.set([p[0] + gauss() * 0.04, p[1] + gauss() * 0.04, gauss() * 0.25], i * 3);
+      const p = tPts[Math.floor((slot[i] * tPts.length) / N)];
+      text.set([p[0], p[1], gauss() * 0.04], i * 3);
     } else text.set([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], i * 3);
   }
 
@@ -205,7 +211,7 @@ export function buildTree(pixelRatio) {
         tp.z += cos(uTime*1.1 + position.y*0.7 + aRand*6.2831)*0.04;
         vec3 sp = rotY(aScatter, uTime*0.04*(0.6+aRand));
         sp.y += sin(uTime*0.7 + aRand*30.0)*0.25;
-        vec3 xp = aText + vec3(sin(uTime*1.7+aRand*40.0), cos(uTime*1.3+aRand*50.0), sin(uTime*1.1+aRand*60.0))*0.05;
+        vec3 xp = aText + vec3(sin(uTime*1.7+aRand*40.0), cos(uTime*1.3+aRand*50.0), sin(uTime*1.1+aRand*60.0))*0.012;
         float d = aRand*0.45;
         float sc = smoothstep(d, d+0.55, uScatter);
         float tx = smoothstep(d, d+0.55, uText);
@@ -216,15 +222,17 @@ export function buildTree(pixelRatio) {
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
         float tw = 0.55 + 0.45*sin(uTime*(1.5+aRand*3.0) + aRand*60.0);
-        gl_PointSize = uSize * aSize * uPR * (0.75+0.35*tw) * (100.0 / max(-mv.z, 0.1));
-        vColor = aColor * (0.65 + 0.6*tw) * mix(1.0, 0.65, tx);
+        gl_PointSize = uSize * aSize * uPR * (0.75+0.35*tw) * mix(1.0, 0.7, tx) * (100.0 / max(-mv.z, 0.1));
+        vColor = aColor * (0.65 + 0.6*tw) * mix(1.0, 1.15, tx);
       }`,
     fragmentShader: /* glsl */`
       varying vec3 vColor;
       void main(){
         float d = length(gl_PointCoord - 0.5);
         if (d > 0.5) discard;
-        float a = smoothstep(0.5, 0.0, d); a *= a;
+        float core = smoothstep(0.24, 0.0, d);
+        float halo = smoothstep(0.5, 0.0, d); halo *= halo;
+        float a = core * 0.85 + halo * 0.45;
         gl_FragColor = vec4(vColor * a, 1.0);
       }`,
   });
