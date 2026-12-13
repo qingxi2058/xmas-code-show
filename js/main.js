@@ -4,13 +4,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildTree, THEMES, THEME_KEYS } from './tree.js?v=20261213a';
-import { Stars, Snow, Sparks, Fireworks, Santa } from './effects.js?v=20261213a';
-import { PhotoWall } from './photos.js?v=20261213a';
-import { AudioEngine } from './audio.js?v=20261213a';
-import { GestureController } from './gesture.js?v=20261213a';
-import { Intro } from './intro.js?v=20261213a';
-import { DICT, detectLang } from './i18n.js?v=20261213a';
+import { buildTree, THEMES, THEME_KEYS } from './tree.js?v=20261213b';
+import { Stars, Snow, Sparks, Fireworks, Santa } from './effects.js?v=20261213b';
+import { PhotoWall } from './photos.js?v=20261213b';
+import { AudioEngine } from './audio.js?v=20261213b';
+import { GestureController } from './gesture.js?v=20261213b';
+import { Intro } from './intro.js?v=20261213b';
+import { DICT, detectLang } from './i18n.js?v=20261213b';
 
 window.__xmasLoaded = true;
 const $loader = document.getElementById('loader');
@@ -369,7 +369,7 @@ function toggleAuto() {
   seq.forEach(([sec, fn]) => S.autoTimers.push(setTimeout(fn, sec * 1000)));
 }
 
-function toggleGestureWithOptIn() {
+function toggleGestureWithOptIn(showHelp = true) {
   S.gestureRequested = true;
   const turningOn = !(gesture.enabled || gesture.loading);
   try { localStorage.setItem('xmas_gesture_optin', turningOn ? '1' : '0'); } catch {}
@@ -377,7 +377,7 @@ function toggleGestureWithOptIn() {
   const active = gesture.enabled || gesture.loading;
   document.getElementById('btn-gesture').classList.toggle('active', active);
   document.getElementById('btn-more-gesture').classList.toggle('active', active);
-  if (turningOn) { $helpModal.hidden = false; $shareModal.hidden = true; }
+  if (turningOn && showHelp) { $helpModal.hidden = false; $shareModal.hidden = true; }
 }
 
 gesture.onGesture = (name) => {
@@ -620,6 +620,7 @@ addEventListener('keyup', (e) => held.delete(e.key));
 
 let dragging = false, lastX = 0, lastY = 0, moved = 0, longPressTimer = 0, longPressed = false;
 const $stage = document.getElementById('stage');
+$stage.addEventListener('contextmenu', (e) => { if (S.clean) e.preventDefault(); });
 $stage.addEventListener('pointerdown', (e) => {
   audio.unlock();
   if (!S.started && !isCardMode && intro.stage === 0) intro.begin();
@@ -680,12 +681,12 @@ refreshI18n();
 // 仅当用户曾主动开启过手势，且当前为桌面非贺卡模式时自动恢复；否则绝不擅自弹窗请求摄像头
 try {
   if (!isMobile && !isCardMode && localStorage.getItem('xmas_gesture_optin') === '1') {
-    toggleGestureWithOptIn();
+    toggleGestureWithOptIn(false);
   }
 } catch {}
 
-// 桌面端页面空闲后静默预下载手势模型（不开摄像头），点「手势」时几乎不用等；手机和省流量模式不预载
-if (!isMobile && !navigator.connection?.saveData) {
+// 桌面端页面空闲后静默预下载手势模型（不开摄像头），点「手势」时几乎不用等；手机、贺卡收件人和省流量模式不预载
+if (!isMobile && !isCardMode && !navigator.connection?.saveData) {
   setTimeout(() => gesture.preload().catch(() => {}), 4000);
 }
 

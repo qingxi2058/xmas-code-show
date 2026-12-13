@@ -35,7 +35,7 @@ export const DICT = {
     helpTitle: 'Gestures & Shortcuts',
     helpClose: 'Close',
     helpRows: [
-      ['Tap Tree / 🖐', 'Cycle Scatter / Sleigh / Finale'],
+      ['Tap Tree', 'Cycle Scatter / Sleigh / Finale / Tree'],
       ['✊ / A', 'Assemble 3D Christmas Tree'],
       ['🖐 / D', 'Scatter into Star Galaxy'],
       ['👌 / Tap Photo', 'Pinch to Zoom Polaroid'],
@@ -120,7 +120,7 @@ export const DICT = {
     helpTitle: '手势与快捷键说明',
     helpClose: '关闭',
     helpRows: [
-      ['点树 / 🖐', '轮换 散开 / 雪橇 / 烟花 / 回树'],
+      ['点树', '轮换 散开 / 雪橇 / 烟花 / 回树'],
       ['✊ / A', '聚合成 3D 圣诞树'],
       ['🖐 / D', '散开成星河'],
       ['👌 / 点击照片', '捏合放大拍立得特写'],
