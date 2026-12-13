@@ -81,22 +81,7 @@ export class GestureController {
       });
       this.video.srcObject = this.stream;
       await this.video.play();
-
-      const { HandLandmarker, FilesetResolver } = await import(`${BASE}/vision_bundle.mjs`);
-      const fs = await FilesetResolver.forVisionTasks(`${BASE}/wasm`);
-      const opts = (delegate) => ({
-        baseOptions: { modelAssetPath: MODEL, delegate },
-        runningMode: 'VIDEO',
-        numHands: 1,
-        minHandDetectionConfidence: 0.55,
-        minHandPresenceConfidence: 0.55,
-        minTrackingConfidence: 0.55,
-      });
-      try {
-        this.landmarker = await HandLandmarker.createFromOptions(fs, opts('GPU'));
-      } catch {
-        this.landmarker = await HandLandmarker.createFromOptions(fs, opts('CPU'));
-      }
+      this.landmarker = await this.preload();
       this.ready = true;
       this.enabled = true;
       this.onStatus('ready');
@@ -106,6 +91,30 @@ export class GestureController {
     } finally {
       this.loading = false;
     }
+  }
+
+  // 只下载并初始化识别模型，不碰摄像头；可提前静默调用
+  preload() {
+    if (!this._modelP) {
+      this._modelP = (async () => {
+        const { HandLandmarker, FilesetResolver } = await import(`${BASE}/vision_bundle.mjs`);
+        const fs = await FilesetResolver.forVisionTasks(`${BASE}/wasm`);
+        const opts = (delegate) => ({
+          baseOptions: { modelAssetPath: MODEL, delegate },
+          runningMode: 'VIDEO',
+          numHands: 1,
+          minHandDetectionConfidence: 0.55,
+          minHandPresenceConfidence: 0.55,
+          minTrackingConfidence: 0.55,
+        });
+        try {
+          return await HandLandmarker.createFromOptions(fs, opts('GPU'));
+        } catch {
+          return await HandLandmarker.createFromOptions(fs, opts('CPU'));
+        }
+      })().catch((err) => { this._modelP = null; throw err; });
+    }
+    return this._modelP;
   }
 
   stop() {

@@ -4,13 +4,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildTree, THEMES, THEME_KEYS } from './tree.js?v=20261212c';
-import { Stars, Snow, Sparks, Fireworks, Santa } from './effects.js?v=20261212c';
-import { PhotoWall } from './photos.js?v=20261212c';
-import { AudioEngine } from './audio.js?v=20261212c';
-import { GestureController } from './gesture.js?v=20261212c';
-import { Intro } from './intro.js?v=20261212c';
-import { DICT, detectLang } from './i18n.js?v=20261212c';
+import { buildTree, THEMES, THEME_KEYS } from './tree.js?v=20261213a';
+import { Stars, Snow, Sparks, Fireworks, Santa } from './effects.js?v=20261213a';
+import { PhotoWall } from './photos.js?v=20261213a';
+import { AudioEngine } from './audio.js?v=20261213a';
+import { GestureController } from './gesture.js?v=20261213a';
+import { Intro } from './intro.js?v=20261213a';
+import { DICT, detectLang } from './i18n.js?v=20261213a';
 
 window.__xmasLoaded = true;
 const $loader = document.getElementById('loader');
@@ -189,6 +189,7 @@ function refreshI18n() {
   document.getElementById('lbl-share').textContent = d.dockShare;
   document.getElementById('lbl-more').textContent = d.dockMore;
   document.getElementById('lbl-help').textContent = d.dockHelp;
+  document.getElementById('btn-copy-only').textContent = d.copyBtn;
   document.getElementById('lbl-hide').textContent = d.dockHide;
   document.getElementById('btn-lang').textContent = d.dockLang;
   document.getElementById('drop-text').textContent = d.dropHint;
@@ -376,6 +377,7 @@ function toggleGestureWithOptIn() {
   const active = gesture.enabled || gesture.loading;
   document.getElementById('btn-gesture').classList.toggle('active', active);
   document.getElementById('btn-more-gesture').classList.toggle('active', active);
+  if (turningOn) { $helpModal.hidden = false; $shareModal.hidden = true; }
 }
 
 gesture.onGesture = (name) => {
@@ -453,7 +455,18 @@ const switchLang = () => { lang = lang === 'zh' ? 'en' : 'zh'; refreshI18n(); };
 document.getElementById('btn-lang').onclick = switchLang;
 document.getElementById('btn-more-lang').onclick = switchLang;
 
-const toggleClean = () => { $moreSheet.hidden = true; S.clean = !S.clean; document.body.classList.toggle('clean', S.clean); };
+const $cleanHint = Object.assign(document.createElement('div'), { id: 'clean-hint' });
+document.body.appendChild($cleanHint);
+let cleanHintTimer = 0;
+function setClean(on) {
+  S.clean = on;
+  document.body.classList.toggle('clean', on);
+  clearTimeout(cleanHintTimer);
+  $cleanHint.textContent = t().cleanHint;
+  $cleanHint.classList.toggle('show', on);
+  if (on) cleanHintTimer = setTimeout(() => $cleanHint.classList.remove('show'), 2500);
+}
+const toggleClean = () => { $moreSheet.hidden = true; setClean(!S.clean); };
 document.getElementById('btn-hide').onclick = toggleClean;
 document.getElementById('btn-more-hide').onclick = toggleClean;
 
@@ -478,6 +491,7 @@ function openShareModal(blankForRecipient = false) {
   document.getElementById('inp-msg').value = blankForRecipient ? 'Merry Christmas' : (cardParams.msg || 'Merry Christmas');
   $shareModal.hidden = false;
   $helpModal.hidden = true;
+  document.getElementById('share-link-box').hidden = true;
 }
 document.getElementById('btn-share').onclick = () => openShareModal(false);
 $makeOwnBtn.onclick = () => { $makeOwnBtn.hidden = true; openShareModal(true); };
@@ -518,26 +532,37 @@ document.getElementById('btn-copy-link').onclick = async () => {
   u.searchParams.set('theme', THEME_KEYS[S.theme]);
   u.searchParams.set('lang', lang);
   const urlStr = u.toString();
+  try { history.replaceState(null, '', urlStr); } catch {}
+  $linkInput.value = urlStr;
+  $linkBox.hidden = false;
 
   if (navigator.share) {
     try {
-      await navigator.share({
-        title: lang === 'zh' ? '送你一棵 3D 圣诞树 🎄' : 'A 3D Christmas Tree for You 🎄',
-        text: toVal ? (lang === 'zh' ? `给 ${toVal} 的专属圣诞祝福` : `A holiday greeting for ${toVal}`) : msgVal,
-        url: urlStr,
-      });
+      const title = toVal
+        ? (lang === 'zh' ? `🎄 给 ${toVal} 的 3D 圣诞贺卡` : `🎄 A 3D Christmas card for ${toVal}`)
+        : (lang === 'zh' ? '🎄 送你一棵 3D 圣诞树' : '🎄 A 3D Christmas Tree for You');
+      await navigator.share({ title, url: urlStr });
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
   }
+  copyLink(urlStr);
+};
+const $linkBox = document.getElementById('share-link-box');
+const $linkInput = document.getElementById('share-link-input');
+async function copyLink(urlStr) {
   try {
     await navigator.clipboard.writeText(urlStr);
     toast(t().copiedToast);
   } catch {
-    prompt('Copy link:', urlStr);
+    $linkInput.focus();
+    $linkInput.select();
+    const ok = (() => { try { return document.execCommand('copy'); } catch { return false; } })();
+    toast(ok ? t().copiedToast : t().copyFail);
   }
-};
+}
+document.getElementById('btn-copy-only').onclick = () => copyLink($linkInput.value);
 
 // 拖拽图片或 MP3 到页面
 addEventListener('dragover', (e) => { e.preventDefault(); $dropOverlay.hidden = false; });
@@ -566,7 +591,7 @@ addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   audio.unlock();
   const k = e.key.toLowerCase();
-  if (k === 'h') { S.clean = !S.clean; document.body.classList.toggle('clean', S.clean); return; }
+  if (k === 'h') { setClean(!S.clean); return; }
   if (k === 'escape') { $moreSheet.hidden = true; $helpModal.hidden = true; $shareModal.hidden = true; photos.clearFocus(); return; }
   if (!S.started) {
     if (intro.stage === 0) intro.begin();
@@ -593,7 +618,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => held.delete(e.key));
 
-let dragging = false, lastX = 0, lastY = 0, moved = 0;
+let dragging = false, lastX = 0, lastY = 0, moved = 0, longPressTimer = 0, longPressed = false;
 const $stage = document.getElementById('stage');
 $stage.addEventListener('pointerdown', (e) => {
   audio.unlock();
@@ -602,10 +627,14 @@ $stage.addEventListener('pointerdown', (e) => {
   lastX = e.clientX;
   lastY = e.clientY;
   moved = 0;
+  clearTimeout(longPressTimer);
+  if (S.clean) longPressTimer = setTimeout(() => { if (moved < 12) { longPressed = true; setClean(false); } }, 800);
 });
 addEventListener('pointerup', (e) => {
   if (!dragging) return;
   dragging = false;
+  clearTimeout(longPressTimer);
+  if (longPressed) { longPressed = false; return; }
   if (S.started && moved < 8) {
     const wasFocused = photos.focusedIdx >= 0;
     const hitPhoto = photos.pickAt(e.clientX, e.clientY);
@@ -654,6 +683,11 @@ try {
     toggleGestureWithOptIn();
   }
 } catch {}
+
+// 桌面端页面空闲后静默预下载手势模型（不开摄像头），点「手势」时几乎不用等；手机和省流量模式不预载
+if (!isMobile && !navigator.connection?.saveData) {
+  setTimeout(() => gesture.preload().catch(() => {}), 4000);
+}
 
 // ---------------- 主循环 ----------------
 const approach = (v, target, step) => (v < target ? Math.min(v + step, target) : Math.max(v - step, target));
