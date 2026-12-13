@@ -133,8 +133,8 @@ export class GestureController {
     const v = this.video;
     if (v.readyState < 2) return;
 
-    // 节流：约 18fps 跑一次视觉推理，渲染保持满帧 60fps
-    if (now - this.lastInfer < 55 || v.currentTime === this.lastVideoTime) return;
+    // 节流：约 25fps 跑一次视觉推理，渲染保持满帧 60fps
+    if (now - this.lastInfer < 40 || v.currentTime === this.lastVideoTime) return;
     this.lastInfer = now;
     this.lastVideoTime = v.currentTime;
 
@@ -161,7 +161,7 @@ export class GestureController {
       if (name === this.cand) this.candCount++;
       else { this.cand = name; this.candCount = 1; }
 
-      // 连续 2 次推理稳定（约 110ms）即触发，响应更跟手
+      // 连续 2 次推理稳定（约 80ms）即触发，响应更跟手
       if (this.candCount >= 2 && name !== this.current) {
         this.current = name;
         this.onStatus('gesture', name);

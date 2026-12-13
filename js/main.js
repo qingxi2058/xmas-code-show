@@ -4,13 +4,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildTree, THEMES, THEME_KEYS } from './tree.js?v=20261213b';
-import { Stars, Snow, Sparks, Fireworks, Santa } from './effects.js?v=20261213b';
-import { PhotoWall } from './photos.js?v=20261213b';
-import { AudioEngine } from './audio.js?v=20261213b';
-import { GestureController } from './gesture.js?v=20261213b';
-import { Intro } from './intro.js?v=20261213b';
-import { DICT, detectLang } from './i18n.js?v=20261213b';
+import { buildTree, THEMES, THEME_KEYS } from './tree.js?v=20261213c';
+import { Stars, Snow, Sparks, Fireworks, Santa } from './effects.js?v=20261213c';
+import { PhotoWall } from './photos.js?v=20261213c';
+import { AudioEngine } from './audio.js?v=20261213c';
+import { GestureController } from './gesture.js?v=20261213c';
+import { Intro } from './intro.js?v=20261213c';
+import { DICT, detectLang } from './i18n.js?v=20261213c';
 
 window.__xmasLoaded = true;
 const $loader = document.getElementById('loader');
@@ -109,7 +109,7 @@ function toast(msg) {
 // ---------------- 状态机 ----------------
 const S = {
   started: false, theme: 0,
-  scatter: 1, scatterT: 1, text: 0, textT: 0,
+  scatter: 1, scatterT: 1, text: 0, textT: 0, boostUntil: 0,
   rotY: 0, spin: reduceMotion ? 0.04 : 0.18, camY: 1, camYT: 1, dist: 48, distT: 26,
   clean: false, auto: false, autoTimers: [], climaxTimers: [],
   tapCycle: 0,
@@ -302,11 +302,11 @@ function santaAct() {
 }
 function finale() {
   photos.clearFocus();
-  fireworks.show(7, () => audio.boom());
-  S.climaxTimers.push(setTimeout(textAct, 1400));
+  fireworks.show(7, () => audio.boom(), performance.now() < S.boostUntil);
+  S.climaxTimers.push(setTimeout(textAct, performance.now() < S.boostUntil ? 600 : 1400));
   toast(t().toastFinale);
 }
-function burstOne() { fireworks.launch(() => audio.boom()); }
+function burstOne() { fireworks.launch(() => audio.boom(), false, performance.now() < S.boostUntil); }
 function pinchPhoto() {
   if (S.textT > 0) S.textT = 0;
   const idx = photos.focusedIdx >= 0 ? photos.nextFocus() : photos.toggleFocus(0);
@@ -385,6 +385,8 @@ gesture.onGesture = (name) => {
     if (name === 'Closed_Fist' && intro.stage === 2) startShow();
     return;
   }
+  // 手势触发时动画提速约 2.5 倍，让「做完手势马上看到变化」；点屏和贺卡自动高潮保持原节奏
+  S.boostUntil = performance.now() + 3000;
   ({
     Closed_Fist: assemble,
     Open_Palm: scatterAct,
@@ -730,8 +732,9 @@ function frame() {
   }
   treeGroup.rotation.y = S.rotY;
 
-  S.scatter = approach(S.scatter, S.scatterT, dt * 0.8);
-  S.text = approach(S.text, S.textT, dt * 0.65);
+  const boost = performance.now() < S.boostUntil ? 2.5 : 1;
+  S.scatter = approach(S.scatter, S.scatterT, dt * 0.8 * boost);
+  S.text = approach(S.text, S.textT, dt * 0.65 * boost);
 
   tree.update(dt, tNow, S.scatter, S.text);
   photos.update(dt, tNow, S.scatter, S.text);

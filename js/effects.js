@@ -149,15 +149,15 @@ export class Sparks {
 export class Fireworks {
   constructor(sparks) { this.sparks = sparks; this.rockets = []; this.palette = [new THREE.Color(0xffd27a)]; this.c = new THREE.Color(); }
   setPalette(hexes) { this.palette = hexes.map((h) => new THREE.Color(h)); }
-  launch(onBurst, sides = false) {
+  launch(onBurst, sides = false, fast = false) {
     const x = sides ? (Math.random() < 0.5 ? -1 : 1) * rand(12, 22) : rand(-15, 15);
     const z = sides ? rand(-16, -8) : rand(-10, -2);
     const ty = sides ? rand(6, 12) : rand(4, 10);
-    const dur = rand(0.9, 1.2);
+    const dur = fast ? rand(0.45, 0.6) : rand(0.9, 1.2);
     this.rockets.push({ x, y: -9, z, vy: (ty + 9) / dur, ty, onBurst });
   }
-  show(count, onBurst) {
-    for (let k = 0; k < count; k++) setTimeout(() => this.launch(onBurst, k > 1), k * 420 + Math.random() * 200);
+  show(count, onBurst, fast = false) {
+    for (let k = 0; k < count; k++) setTimeout(() => this.launch(onBurst, k > 1, fast), (fast ? k * 300 : k * 420) + Math.random() * 200);
   }
   burst(x, y, z) {
     const pal = this.palette;
